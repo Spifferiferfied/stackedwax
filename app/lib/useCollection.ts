@@ -1,12 +1,5 @@
 import { useEffect, useState } from "react"
-
-interface Release {
-  id: number
-  title: string
-  artist: string
-  year: number
-  cover_image: string
-}
+import type { Release } from "../types"
 
 interface UseCollectionResult {
   releases: Release[]

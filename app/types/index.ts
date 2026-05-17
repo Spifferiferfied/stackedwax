@@ -1,0 +1,17 @@
+export interface Release {
+  id: number
+  title: string
+  artist: string
+  year: number
+  cover_image: string
+}
+
+export interface QueueItem {
+  id: string
+  username: string
+  queue_id: string
+  release_data: Release
+  folder_name: string | null
+  position: number
+  created_at: string
+}
