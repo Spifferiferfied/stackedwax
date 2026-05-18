@@ -4,11 +4,20 @@ import type { Release } from "../types"
 
 interface CollectionAlbumProps {
   release: Release
+  username: string
 }
 
 export default function CollectionAlbum({
   release,
+  username,
 }: CollectionAlbumProps): JSX.Element {
+  async function addToQueue() {
+    await fetch(`/api/queue/${username}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ release, folder_name: null }),
+    })
+  }
   return (
     <div className="border p-4 rounded-lg relative flex flex-col">
       {release.cover_image ? (
@@ -32,6 +41,7 @@ export default function CollectionAlbum({
       <button
         className="border-1 rounded-sm p-1 px-2 text-center mt-auto"
         type="button"
+        onClick={addToQueue}
       >
         Add to Queue
       </button>

@@ -13,7 +13,7 @@ export default function Home() {
       {loading && <p>Loading...</p>}
       {error && <p>Error: {error}</p>}
       {<p> {releases?.length} albums</p>}
-      <CollectionList releases={releases} />
+      <CollectionList releases={releases} username={USERNAME} />
     </div>
   )
 }

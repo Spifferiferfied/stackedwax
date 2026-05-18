@@ -35,7 +35,7 @@ export default function UserPage({
                 alt={`${nowPlaying.release_data.title} cover`}
                 width={600}
                 height={600}
-                className="object-cover rounded-md sm:h-full aspect-square w-auto"
+                className="object-cover rounded-md sm:max-h-full sm:max-w-full aspect-square sm:w-full w-auto"
               />
             ) : (
               "No Album"
@@ -77,7 +77,7 @@ export default function UserPage({
           </div>
         </div>
         <div className="sm:w-[60vw]">
-          <CollectionList releases={releases} />
+          <CollectionList releases={releases} username={username} />
         </div>
       </div>
     </div>
