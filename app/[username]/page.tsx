@@ -1,6 +1,6 @@
 "use client"
 import Image from "next/image"
-import { type JSX, use } from "react"
+import { type JSX, use, useState } from "react"
 import { useCollection } from "@/app/lib/useCollection"
 import { useCurrentUser } from "@/app/lib/useCurrentUser"
 import { useQueue } from "@/app/lib/useQueue"
@@ -17,10 +17,41 @@ export default function UserPage({
   const { user } = useCurrentUser()
   const isOwner = user?.username === username
 
+  const [sort, setSort] = useState<"artist" | "title">("artist")
+  const [letterFilter, setLetterFilter] = useState<string | null>(null)
+  const [searchQuery, setSearchQuery] = useState("")
+
   const nowPlaying = queue[0] ?? null
   const upNext = queue.slice(1, 3)
   const queuedIds = new Set(queue.map((item) => item.release_data.id))
   const letters = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "0"]
+
+  const filteredReleases = [...releases]
+    .sort((a, b) => {
+      const aVal = sort === "artist" ? a.sort_name : a.title
+      const bVal = sort === "artist" ? b.sort_name : b.title
+      return aVal.localeCompare(bVal)
+    })
+    .filter((release) => {
+      const sortField = sort === "artist" ? release.sort_name : release.title
+      if (letterFilter) {
+        if (letterFilter === "0") {
+          if (!/^\d/.test(sortField)) return false
+        } else {
+          if (!sortField.toUpperCase().startsWith(letterFilter)) return false
+        }
+      }
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase()
+        if (
+          !release.artist.toLowerCase().includes(q) &&
+          !release.title.toLowerCase().includes(q)
+        ) {
+          return false
+        }
+      }
+      return true
+    })
 
   async function handleNext() {
     optimisticNext()
@@ -116,35 +147,52 @@ export default function UserPage({
           </div>
         </div>
         <div className="md:w-[60vw]">
-          <div className="album-filters mb-4 sticky top-[3em] z-10 bg-white">
+          <div className="album-filters mb-4 sticky top-[3em] z-10 bg-white pb-1">
             <div className="flex items-center justify-between">
               <input
                 type="search"
                 placeholder="Search collection..."
                 className="border p-2 rounded-lg mb-4 md:w-1/3"
                 id="collection-search"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value)
+                  setLetterFilter(null)
+                }}
               />
               <div className="flex mb-4">
                 <button
                   className="border rounded mx-1 py-1 px-4 cursor-pointer bg-white"
                   type="button"
+                  onClick={() => {
+                    setSort("artist")
+                    setLetterFilter(null)
+                  }}
                 >
                   Artist
                 </button>
                 <button
                   className="border rounded mx-1 py-1 px-4 cursor-pointer bg-white"
                   type="button"
+                  onClick={() => {
+                    setSort("title")
+                    setLetterFilter(null)
+                  }}
                 >
                   Title
                 </button>
               </div>
             </div>
-            <ol className="mb-4 flex items-stretch justify-evenly w-full">
+            <ol className="mb-1 flex items-stretch justify-evenly w-full">
               {letters.map((letter) => (
                 <li className="block w-auto md:flex-1 md:mx-1" key={letter}>
                   <button
                     type="button"
                     className="cursor-pointer bg-white border-1 rounded-sm w-full"
+                    onClick={() => {
+                      setSearchQuery("")
+                      setLetterFilter(letterFilter === letter ? null : letter)
+                    }}
                   >
                     {letter}
                   </button>
@@ -153,7 +201,7 @@ export default function UserPage({
             </ol>
           </div>
           <CollectionList
-            releases={releases}
+            releases={filteredReleases}
             username={username}
             queuedIds={queuedIds}
           />

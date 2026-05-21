@@ -2,6 +2,7 @@ export interface Release {
   id: number
   title: string
   artist: string
+  sort_name: string
   year: number
   cover_image: string
 }
