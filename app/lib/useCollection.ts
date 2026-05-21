@@ -1,18 +1,18 @@
 import { useEffect, useState } from "react"
-
-interface Release {
-  id: number
-  title: string
-  artist: string
-  year: number
-  cover_image: string
-}
+import type { Release } from "../types"
 
 interface UseCollectionResult {
   releases: Release[]
   loading: boolean
   error: string | null
   totalPages: number
+}
+
+function toSortName(name: string): string {
+  return name
+    .replace(/^(the|a|an)\s+/i, "")
+    .replace(/["""''`]/g, "")
+    .trim()
 }
 
 export function useCollection(
@@ -23,7 +23,6 @@ export function useCollection(
   const [releases, setReleases] = useState<Release[]>([])
   const [loading, setLoading] = useState<boolean>(true)
   const [error, setError] = useState<string | null>(null)
-  const [page, setPage] = useState<number>(1)
   const [totalPages, setTotalPages] = useState<number>(1)
 
   useEffect(() => {
@@ -33,52 +32,80 @@ export function useCollection(
       return
     }
 
-    const fetchPage = async () => {
+    let cancelled = false
+
+    const fetchAll = async () => {
       setLoading(true)
       setError(null)
+      setReleases([])
 
-      try {
-        const res = await fetch(
-          `/api/collection/${username}?page=${page}&per_page=${perPage}&sort=${sort}`
-        )
+      let currentPage = 1
+      let pages = 1
 
-        if (!res.ok) {
-          throw new Error(`Error: ${res.status}`)
-        }
+      while (currentPage <= pages) {
+        if (cancelled) break
 
-        const data = await res.json()
+        try {
+          const res = await fetch(
+            `/api/collection/${username}?page=${currentPage}&per_page=${perPage}&sort=${sort}`
+          )
 
-        // biome-ignore lint/suspicious/noExplicitAny: Discogs API response
-        const items = data.releases.map((item: any) => ({
-          id: item.id,
-          title: item.basic_information.title,
-          artist: item.basic_information.artists
+          if (!res.ok) {
+            throw new Error(`Error: ${res.status}`)
+          }
+
+          const data = await res.json()
+
+          if (cancelled) break
+
+          // biome-ignore lint/suspicious/noExplicitAny: Discogs API response
+          const items = data.releases.map((item: any) => {
             // biome-ignore lint/suspicious/noExplicitAny: Discogs API response
-            ?.map((a: any) => a.name)
-            .join(", "),
-          year: item.basic_information.year,
-          cover_image: item.basic_information.cover_image,
-        }))
+            const artists: any[] = item.basic_information.artists ?? []
+            const artist = artists.map((a) => a.name).join(", ")
+            const sort_name = artists.map((a) => toSortName(a.name)).join(", ")
+            return {
+              id: item.id,
+              title: item.basic_information.title,
+              artist,
+              sort_name,
+              year: item.basic_information.year,
+              cover_image: item.basic_information.cover_image,
+            }
+          })
 
-        setReleases((prev) => [...prev, ...items])
-        setTotalPages(data.pagination.pages)
+          pages = data.pagination.pages
+          setTotalPages(pages)
+          setReleases((prev) => {
+            const existingIds = new Set(prev.map((r) => r.id))
+            const unique = items.filter((r: Release) => !existingIds.has(r.id))
+            return [...prev, ...unique]
+          })
 
-        if (page < data.pagination.pages) {
-          setPage((p) => p + 1)
+          currentPage++
+        } catch (err: unknown) {
+          if (!cancelled) {
+            if (err instanceof Error) {
+              setError(err.message)
+            } else {
+              setError("An unknown error occurred.")
+            }
+          }
+          break
         }
-      } catch (err: unknown) {
-        if (err instanceof Error) {
-          setError(err.message)
-        } else {
-          setError("An unknown error occurred.")
-        }
-      } finally {
-        setLoading(false)
       }
+
+      if (!cancelled) setLoading(false)
     }
 
-    fetchPage()
-  }, [username, perPage, sort, page])
+    fetchAll()
 
-  return { releases, loading, error, totalPages }
+    return () => {
+      cancelled = true
+    }
+  }, [username, perPage, sort])
+
+  const dedupedReleases = [...new Map(releases.map((r) => [r.id, r])).values()]
+
+  return { releases: dedupedReleases, loading, error, totalPages }
 }

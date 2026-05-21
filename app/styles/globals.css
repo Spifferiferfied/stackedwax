@@ -1,2 +1,8 @@
 @import "tailwindcss";
 @import "./base";
+
+@layer base {
+  button:not([disabled]) {
+    @apply cursor-pointer;
+  }
+}

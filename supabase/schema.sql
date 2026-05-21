@@ -61,3 +61,8 @@ create policy "queue_items_public_read"
 -- events are broadcast to browser subscribers.
 -- (The supabase_realtime publication is created automatically by Supabase.)
 alter publication supabase_realtime add table queue_items;
+
+-- Required for row-level Realtime filters (e.g. username=eq.x) to work correctly.
+-- Without this, Postgres only includes the primary key in the replication stream,
+-- which is insufficient for Supabase to evaluate column-based filter conditions.
+alter table queue_items replica identity full;
