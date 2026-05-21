@@ -46,3 +46,53 @@ export async function POST(
 
   return NextResponse.json({ success: true }, { status: 201 })
 }
+
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ username: string }> }
+) {
+  const { username } = await params
+
+  const sessionUsername = request.cookies.get("session_username")?.value
+  if (sessionUsername !== username) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
+
+  const { searchParams } = new URL(request.url)
+  const id = searchParams.get("id")
+
+  if (!id) {
+    return NextResponse.json({ error: "id is required" }, { status: 400 })
+  }
+
+  const { error } = await supabase
+    .from("queue_items")
+    .delete()
+    .eq("id", id)
+    .eq("username", username)
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 })
+  }
+
+  await reorderQueue(username)
+
+  return NextResponse.json({ success: true })
+}
+
+async function reorderQueue(username: string) {
+  const { data: items } = await supabase
+    .from("queue_items")
+    .select("id")
+    .eq("username", username)
+    .order("position", { ascending: true })
+
+  if (!items) return
+
+  for (let i = 0; i < items.length; i++) {
+    await supabase
+      .from("queue_items")
+      .update({ position: i })
+      .eq("id", items[i].id)
+  }
+}

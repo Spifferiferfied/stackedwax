@@ -5,12 +5,16 @@ import type { Release } from "../types"
 interface CollectionAlbumProps {
   release: Release
   username: string
+  queuedIds: Set<number>
 }
 
 export default function CollectionAlbum({
   release,
   username,
+  queuedIds,
 }: CollectionAlbumProps): JSX.Element {
+  const inQueue = queuedIds.has(release.id)
+
   async function addToQueue() {
     await fetch(`/api/queue/${username}`, {
       method: "POST",
@@ -42,8 +46,9 @@ export default function CollectionAlbum({
         className="border-1 rounded-sm p-1 px-2 text-center mt-auto"
         type="button"
         onClick={addToQueue}
+        disabled={inQueue}
       >
-        Add to Queue
+        {inQueue ? "In Queue" : "Add to Queue"}
       </button>
     </div>
   )

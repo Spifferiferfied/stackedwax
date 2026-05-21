@@ -6,6 +6,8 @@ interface UseQueueResult {
   queue: QueueItem[]
   loading: boolean
   error: string | null
+  optimisticRemove: (id: string) => void
+  optimisticNext: () => void
 }
 
 export function useQueue(username: string): UseQueueResult {
@@ -43,6 +45,20 @@ export function useQueue(username: string): UseQueueResult {
     setLoading(false)
   }, [username])
 
+  const optimisticRemove = useCallback((id: string) => {
+    setQueue((prev) =>
+      prev
+        .filter((item) => item.id !== id)
+        .map((item, i) => ({ ...item, position: i }))
+    )
+  }, [])
+
+  const optimisticNext = useCallback(() => {
+    setQueue((prev) =>
+      prev.slice(1).map((item, i) => ({ ...item, position: i }))
+    )
+  }, [])
+
   useEffect(() => {
     if (!username) return
 
@@ -67,5 +83,5 @@ export function useQueue(username: string): UseQueueResult {
     }
   }, [username, fetchQueue])
 
-  return { queue, loading, error }
+  return { queue, loading, error, optimisticRemove, optimisticNext }
 }
