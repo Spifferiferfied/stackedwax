@@ -1,10 +1,17 @@
 export interface Release {
   id: number
+  release_id: number
   title: string
   artist: string
   sort_name: string
   year: number
   cover_image: string
+}
+
+export interface TracklistItem {
+  position: string
+  title: string
+  duration: string
 }
 
 export interface QueueItem {

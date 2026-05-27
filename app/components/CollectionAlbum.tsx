@@ -6,12 +6,14 @@ interface CollectionAlbumProps {
   release: Release
   username: string
   queuedIds: Set<number>
+  onSelect: (release: Release) => void
 }
 
 export default function CollectionAlbum({
   release,
   username,
   queuedIds,
+  onSelect,
 }: CollectionAlbumProps): JSX.Element {
   const inQueue = queuedIds.has(release.id)
 
@@ -33,7 +35,7 @@ export default function CollectionAlbum({
           className="mb-2 w-100"
         />
       ) : (
-        <div className="mb-2 h-60 w-full bg-gray-200 flex items-center justify-center">
+        <div className="mb-2 h-10 w-full bg-gray-200 flex items-center justify-center">
           <span className="text-gray-500">No Image</span>
         </div>
       )}
@@ -43,7 +45,14 @@ export default function CollectionAlbum({
         <p className="text-xs text-gray-500 pb-2">{release.year}</p>
       </div>
       <button
-        className="border-1 rounded-sm p-1 px-2 text-center mt-auto"
+        type="button"
+        className="border-1 rounded py-1 px-2 text-center mt-auto mb-2"
+        onClick={() => onSelect(release)}
+      >
+        Album Details
+      </button>
+      <button
+        className="border-1 rounded-sm p-1 px-2 text-center"
         type="button"
         onClick={addToQueue}
         disabled={inQueue}

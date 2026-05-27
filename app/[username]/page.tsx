@@ -1,10 +1,11 @@
 "use client"
 import Image from "next/image"
-import { type JSX, use, useState } from "react"
+import { type JSX, use, useEffect, useState } from "react"
 import { useCollection } from "@/app/lib/useCollection"
 import { useCurrentUser } from "@/app/lib/useCurrentUser"
 import { useQueue } from "@/app/lib/useQueue"
 import CollectionList from "../components/CollectionList"
+import type { Release, TracklistItem } from "../types"
 
 export default function UserPage({
   params,
@@ -20,6 +21,29 @@ export default function UserPage({
   const [sort, setSort] = useState<"artist" | "title">("artist")
   const [letterFilter, setLetterFilter] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState("")
+  const [selectedRelease, setSelectedRelease] = useState<Release | null>(null)
+  const [tracklist, setTracklist] = useState<TracklistItem[]>([])
+  const [detailLoading, setDetailLoading] = useState(false)
+
+  useEffect(() => {
+    if (!selectedRelease) {
+      setTracklist([])
+      return
+    }
+    let cancelled = false
+    setDetailLoading(true)
+    fetch(`/api/release/${selectedRelease.release_id}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled) setTracklist(data.tracklist ?? [])
+      })
+      .finally(() => {
+        if (!cancelled) setDetailLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [selectedRelease])
 
   const nowPlaying = queue[0] ?? null
   const upNext = queue.slice(1, 3)
@@ -74,12 +98,9 @@ export default function UserPage({
   }
 
   return (
-    <div className="">
-      <header className="sticky top-0 z-10 bg-white h-[3em]">
-        <h1>Discogs Collection</h1>
-        {loading && <p>Loading...</p>}
-        {error && <p>Error: {error}</p>}
-        {<p> {releases?.length} albums</p>}
+    <div className="relative">
+      <header className="sticky top-0 bg-white h-[3em] z-10">
+        <h1>Stacked Wax</h1>
       </header>
       <div className="md:flex justify-center">
         <div className="queue md:w-[40vw] md:sticky top-[3em] md:h-[calc(100vh-3em)] flex flex-col py-3 px-10 text-center">
@@ -147,7 +168,7 @@ export default function UserPage({
           </div>
         </div>
         <div className="md:w-[60vw]">
-          <div className="album-filters mb-4 sticky top-[3em] z-10 bg-white pb-1">
+          <div className="album-filters mb-4 sticky top-[3em] bg-white pb-1 z-10">
             <div className="flex items-center justify-between">
               <input
                 type="search"
@@ -204,9 +225,61 @@ export default function UserPage({
             releases={filteredReleases}
             username={username}
             queuedIds={queuedIds}
+            onSelect={setSelectedRelease}
           />
         </div>
       </div>
+      {selectedRelease && (
+        <dialog
+          id="album-dialog"
+          open
+          className="w-svw h-svh fixed top-0 bg-neutral-100/50 z-20"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelectedRelease(null)
+          }}
+          onKeyUp={(e) => {
+            if (e.target === e.currentTarget) setSelectedRelease(null)
+          }}
+        >
+          <div className="bg-white visible absolute w-1/2 left-1/2 top-1/2 -translate-1/2 p-6 border-1 rounded flex">
+            <button
+              type="button"
+              className="absolute top-3 right-3"
+              onClick={() => setSelectedRelease(null)}
+            >
+              ✕
+            </button>
+            <div className="w-1/2">
+              {selectedRelease.cover_image && (
+                <Image
+                  src={selectedRelease.cover_image}
+                  alt={`${selectedRelease.title} cover`}
+                  width={600}
+                  height={600}
+                  className="object-contain rounded-md max-h-full max-w-full sm:w-full sm:h-auto"
+                />
+              )}
+            </div>
+            <div className="details w-1/2 ps-5 overflow-y-auto">
+              <h2 className="text-xl ">{selectedRelease.title}</h2>
+              <p>{selectedRelease.artist}</p>
+              <p>{selectedRelease.year}</p>
+              {detailLoading ? (
+                <p className="mt-3">Loading tracklist…</p>
+              ) : (
+                <ol className="mt-3 list-decimal list-inside">
+                  {tracklist.map((track, i) => (
+                    <li key={`${track.position}-${i}`}>
+                      {track.title}
+                      {track.duration && ` (${track.duration})`}
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          </div>
+        </dialog>
+      )}
     </div>
   )
 }

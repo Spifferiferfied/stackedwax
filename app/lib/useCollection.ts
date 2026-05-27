@@ -66,6 +66,7 @@ export function useCollection(
             const sort_name = artists.map((a) => toSortName(a.name)).join(", ")
             return {
               id: item.id,
+              release_id: item.basic_information.id,
               title: item.basic_information.title,
               artist,
               sort_name,

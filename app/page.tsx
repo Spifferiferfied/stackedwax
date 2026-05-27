@@ -10,10 +10,6 @@ export default function Home() {
   return (
     <div className="">
       <h1>Discogs Collection</h1>
-      {loading && <p>Loading...</p>}
-      {error && <p>Error: {error}</p>}
-      {<p> {releases?.length} albums</p>}
-      <CollectionList releases={releases} username={USERNAME} queuedIds={new Set()} />
     </div>
   )
 }
