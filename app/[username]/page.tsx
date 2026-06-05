@@ -229,7 +229,12 @@ export default function UserPage({
                 <li className="block w-auto md:flex-1 md:mx-1" key={letter}>
                   <button
                     type="button"
-                    className="cursor-pointer bg-brand-bg border-1 rounded-sm w-full"
+                    className={`cursor-pointer bg-brand-bg border-1 rounded-sm w-full
+                      ${
+                        letterFilter === letter
+                          ? "bg-brand-fg text-brand-bg"
+                          : "hover:bg-brand-fg/20"
+                      }`}
                     onClick={() => {
                       setSearchQuery("")
                       setLetterFilter(letterFilter === letter ? null : letter)
