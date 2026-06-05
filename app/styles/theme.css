@@ -1,0 +1,16 @@
+@theme {
+  --color-brand-grey-50: oklch(89.7% 0.027 34.3);
+  --color-brand-grey-100: oklch(78.6% 0.023 39.7);
+  --color-brand-grey-200: oklch(67.3% 0.02 50.2);
+  --color-brand-grey-300: oklch(55.4% 0.017 59.3);
+  --color-brand-grey-400: oklch(42.4% 0.013 61.8);
+  --color-brand-grey-500: oklch(28.6% 0.008 52.2);
+  --color-brand-bg: var(--color-brand-grey-500);
+  --color-brand-grey-600: oklch(25.4% 0.007 46.8);
+  --color-brand-grey-700: oklch(22.4% 0.007 49.9);
+  --color-brand-grey-800: oklch(19.5% 0.006 41.3);
+  --color-brand-grey-900: oklch(16.3% 0.005 44.5);
+  --color-brand-grey-950: oklch(12.9% 0.004 28.9);
+
+  --color-brand-fg: var(--color-white);
+}

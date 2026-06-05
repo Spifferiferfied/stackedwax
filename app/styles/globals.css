@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "@toolwind/anchors";
+@import "./theme";
 @import "./base";
 
 @layer base {

@@ -14,8 +14,8 @@
 } */
 
 body {
-  color: rgb(var(--foreground-rgb));
-  background: rgb(var(--background-rgb));
+  color: var(--color-brand-fg);
+  background: var(--color-brand-bg);
 }
 
 /* a {
